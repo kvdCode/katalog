@@ -43,8 +43,8 @@ aside h1{font-size:21px;margin:0 8px;color:#fff;font-weight:600;letter-spacing:.
 .sw.none[aria-checked=true]{border:2px solid var(--ink)}
 .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .hd button{padding:2px 9px}
-#dst{display:block;font-size:12px;font-weight:400;opacity:.75;overflow-wrap:anywhere}
-#dst:empty{display:none}
+#dst,#dst0{display:block;font-size:12px;font-weight:400;opacity:.75;overflow-wrap:anywhere}
+#dst:empty,#dst0:empty{display:none}
 #open{display:none;position:fixed;top:14px;left:14px;z-index:20;box-shadow:0 2px 8px #0003}
 body.col{grid-template-columns:minmax(0,1fr)}
 body.col aside{display:none}
@@ -117,9 +117,14 @@ dialog h3{margin:0 0 14px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:6px;display:none;z-index:99}
 .qw{position:relative;display:inline-block}
 .qw input{padding-right:32px}
+#inst{display:none}
 #q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .qx{position:absolute;right:3px;top:50%;transform:translateY(-50%);border:0;background:none;padding:2px 8px;font-size:15px;color:var(--mute);border-radius:6px}
 .qx[hidden]{display:none}
+.dsec{margin-bottom:14px}
+.dsec .sec{margin-top:0}
+.drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dsec button{width:100%}
 .sec{margin:6px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute)}
 .rl{display:grid;gap:8px;margin:0 0 14px}
 .rl a{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;text-decoration:none}
@@ -209,12 +214,9 @@ dialog h3{margin:0 0 14px}
   <button id="newObj">+ Nouveau catalogue</button>
   <div class="bar">
     <button id="pwb">🔒 Mot de passe</button>
-    <button id="dbxb">☁ Dropbox<span id="dst"></span></button>
-    <button id="exp">Sauvegarder</button>
-    <button id="imp">Restaurer</button>
     <input type="file" id="impf" accept=".json" hidden>
-    <button id="inst" hidden>📲 Application plein écran</button>
-    <button id="csvm">CSV (import / export)</button>
+    <button id="inst" hidden>📲 Installer l’application</button>
+    <button id="data">💾 Sauvegarde et synchro<span id="dst0"></span></button>
     <input type="file" id="csvf" accept=".csv,.tsv,.txt,text/csv" hidden>
   </div>
 </aside>
@@ -291,12 +293,12 @@ dialog h3{margin:0 0 14px}
 
 <details><summary>Sauvegarde et restauration (JSON)</summary>
 <ul>
-<li><strong>Sauvegarder</strong> télécharge un fichier JSON : il contient tous les catalogues, les pièces jointes, l’ordre et la largeur des colonnes.</li>
+<li>Dans <strong>💾 Sauvegarde et synchro</strong> (panneau de gauche), <strong>Sauvegarder</strong> télécharge un fichier JSON : il contient tous les catalogues, les pièces jointes, l’ordre et la largeur des colonnes.</li>
 <li><strong>Restaurer</strong> remplace toutes les données actuelles par celles du fichier, après confirmation. Si le fichier est protégé par un mot de passe, il vous est demandé si besoin.</li>
 </ul></details>
 
 <details><summary>Fichiers CSV</summary>
-<p>Le bouton <strong>CSV (import / export)</strong> propose deux actions.</p>
+<p>Dans <strong>💾 Sauvegarde et synchro</strong>, la rubrique <strong>Fichiers CSV</strong> propose deux actions.</p>
 <ul>
 <li><strong>Exporter</strong> le catalogue affiché : séparateur point-virgule, accents corrects dans Excel. Les liens deviennent des adresses complètes et les fichiers joints apparaissent sous la forme [nom]. Le CSV n’est jamais chiffré.</li>
 <li><strong>Importer</strong> : séparateur et encodage détectés automatiquement. Vous choisissez de créer un nouveau catalogue ou d’ajouter les lignes à celui qui est affiché, en associant chaque colonne du CSV à une colonne existante. La case « première ligne = noms de colonnes » est modifiable. Il n’y a pas de détection des doublons.</li>
@@ -314,7 +316,7 @@ dialog h3{margin:0 0 14px}
 
 <details><summary>Synchronisation Dropbox</summary>
 <ul>
-<li>Bouton <strong>☁ Dropbox</strong>, trois étapes : ouvrez Dropbox et autorisez l’application, copiez le code affiché, collez-le dans la fenêtre puis cliquez sur « Connecter ». À faire une fois par appareil.</li>
+<li>Dans <strong>💾 Sauvegarde et synchro</strong>, bouton <strong>☁ Dropbox</strong>, trois étapes : ouvrez Dropbox et autorisez l’application, copiez le code affiché, collez-le dans la fenêtre puis cliquez sur « Connecter ». À faire une fois par appareil.</li>
 <li>Les données sont stockées dans <code>bibliotheque.json</code> sur votre Dropbox. Chaque modification y est envoyée automatiquement au bout d’environ 1,5 seconde, et les changements venus d’un autre appareil sont repris quand vous revenez sur la page.</li>
 <li>À la première connexion, si Dropbox contient déjà des données, la page demande lesquelles garder avant d’écraser quoi que ce soit.</li>
 <li>Si deux appareils ont modifié les données en parallèle, la version la plus récente est conservée et l’autre est téléchargée en fichier de sauvegarde.</li>
@@ -322,14 +324,11 @@ dialog h3{margin:0 0 14px}
 <li>Sur téléphone, la page doit être hébergée en ligne : un fichier local n’y est pas pratique.</li>
 </ul></details>
 
-<details><summary>Application : installation et plein écran</summary>
+<details><summary>Installer l’application (mobile)</summary>
 <ul>
-<li>Le bouton <strong>📲 Application plein écran</strong> (panneau de gauche, menu ☰ sur mobile) propose d’<strong>installer</strong> Katalog comme une application, ouverte sans la barre du navigateur, ou de passer <strong>en plein écran</strong> tout de suite. La fenêtre affiche la marche à suivre adaptée à votre navigateur.</li>
+<li>Le bouton <strong>📲 Installer l’application</strong> du menu (☰) explique comment ajouter Katalog à l’écran d’accueil. Il s’ouvre ensuite depuis une icône, comme une application, sans la barre du navigateur.</li>
+<li>Android (Chrome) : menu ⋮ puis « Installer l’application ». iPhone (Safari) : Partager puis « Sur l’écran d’accueil ».</li>
 <li>L’installation demande que la page soit ouverte depuis une adresse <code>https://</code> (page hébergée), pas depuis un fichier local.</li>
-<li><strong>Android</strong> (Chrome) : menu ⋮ puis « Installer l’application ». <strong>iPhone</strong> (Safari) : Partager puis « Sur l’écran d’accueil ».</li>
-<li><strong>Ordinateur</strong> : Chrome et Edge proposent l’installation par une icône dans la barre d’adresse ou par leur menu ; Safari (macOS Sonoma ou plus récent) par Fichier puis « Ajouter au Dock ».</li>
-<li><strong>Firefox</strong> : l’installation existe seulement sous Windows, en option expérimentale (page <code>about:preferences#experimental</code>, option « Ajouter des sites à votre barre des tâches », puis icône « Ajouter à la barre des tâches »). Ailleurs, utilisez le plein écran (F11).</li>
-<li>Le plein écran immédiat fonctionne sur ordinateur et sur Android, pas sur iPhone.</li>
 <li>Sur iPhone, l’application de l’écran d’accueil a son propre espace de stockage, séparé de Safari : au premier lancement, restaurez une sauvegarde ou connectez Dropbox pour retrouver vos données.</li>
 <li>Katalog a besoin du réseau pour se lancer. Une fois ouvert, vos données restent disponibles.</li>
 <li>Le bouton disparaît quand vous utilisez déjà l’application installée.</li>
@@ -346,8 +345,10 @@ dialog h3{margin:0 0 14px}
 <form method="dialog"><div class="btns"><button class="pri">Fermer</button></div></form></dialog>
 <dialog id="imgDlg"><div id="imgBox"></div><form method="dialog"><div class="btns"><button type="button" id="imgEdit">Modifier</button><button class="pri">Fermer</button></div></form></dialog>
 <dialog id="instDlg"><form method="dialog" id="instForm"></form></dialog>
-<dialog id="csvMenu"><form method="dialog"><h3>Fichiers CSV</h3>
-  <div style="display:grid;gap:8px"><button type="button" id="csv">Exporter le catalogue affiché</button><button type="button" id="csvi">Importer un fichier CSV…</button></div>
+<dialog id="dataDlg"><form method="dialog"><h3>Sauvegarde et synchro</h3>
+  <div class="dsec"><p class="sec">Sauvegarde (fichier JSON)</p><div class="drow"><button type="button" id="exp">Sauvegarder</button><button type="button" id="imp">Restaurer</button></div></div>
+  <div class="dsec"><p class="sec">Fichiers CSV</p><div class="drow"><button type="button" id="csv">Exporter le catalogue affiché</button><button type="button" id="csvi">Importer un CSV…</button></div></div>
+  <div class="dsec"><p class="sec">Synchronisation en ligne</p><button type="button" id="dbxb">☁ Dropbox<span id="dst"></span></button></div>
   <div class="btns"><button class="pri">Fermer</button></div></form></dialog>
 <dialog id="csvDlg"><form method="dialog" id="csvForm"></form></dialog>
 <dialog id="pwDlg"><form method="dialog" id="pwForm"></form></dialog>
@@ -622,8 +623,8 @@ function csvDlg(fname,sep,all){
   draw();$('#csvDlg').showModal()}
 
 document.querySelectorAll('#hlp,#hlp2').forEach(b=>b.onclick=()=>$('#helpDlg').showModal());
-$('#csvm').onclick=()=>$('#csvMenu').showModal();
-$('#csvMenu').addEventListener('click',e=>{if(e.target.closest('#csv,#csvi'))$('#csvMenu').close()});
+$('#data').onclick=()=>$('#dataDlg').showModal();
+$('#dataDlg').addEventListener('click',e=>{if(e.target.closest('#exp,#imp,#csv,#csvi,#dbxb'))$('#dataDlg').close()});
 /* export CSV du catalogue affiché (séparateur ; et BOM UTF-8 pour Excel) */
 $('#csv').onclick=()=>{const o=obj();if(!o)return toast('Aucun catalogue à exporter.');
   if(ctx&&!confirm('Le fichier CSV ne sera pas protégé par le mot de passe. Continuer ?'))return;
@@ -645,7 +646,7 @@ $('#impf').onchange=e=>{const F=e.target.files[0];e.target.value='';if(!F)return
 /* ---------- synchro Dropbox (sans adresse de retour : on colle le code affiché) ---------- */
 const KEY='9kt2vs82smx9tp2',PATH='/bibliotheque.json';let ver='',busy=false;
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const setSt=m=>{$('#dst').textContent=m??(dbx?'☁ Dropbox connecté':'')};
+const setSt=m=>{const s=m??(dbx?'☁ Dropbox connecté':'');$('#dst').textContent=s;$('#dst0').textContent=s};
 async function tokenReq(p){const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({client_id:KEY,...p})});if(!r.ok)throw new Error('Dropbox '+r.status);return r.json()}
 const saveDbx=()=>tx('readwrite',s=>s.put(dbx,'dbx')).catch(()=>{});
 async function access(){if(dbx.at&&Date.now()<dbx.exp-60000)return dbx.at;
@@ -736,7 +737,7 @@ addEventListener('scroll',()=>{const y=scrollY;if(!mob()){lastY=y;return}
 addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>300),{passive:true});
 $('#totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 
-/* application plein écran (mobile) : icône et manifeste générés, installation, plein écran */
+/* installation en application (mobile) : icône et manifeste générés, bouton et marche à suivre */
 function mkIcon(sz){const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d');
   g.fillStyle='#16212b';g.fillRect(0,0,sz,sz);g.fillStyle='#5fd0c8';
   g.font='bold '+Math.round(sz*.56)+'px system-ui,"Segoe UI",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('K',sz/2,sz*.54);
@@ -744,41 +745,27 @@ function mkIcon(sz){const c=document.createElement('canvas');c.width=c.height=sz
 (()=>{try{const i192=mkIcon(192),i512=mkIcon(512),i180=mkIcon(180);
   const add=(rel,href,type)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(type)l.type=type;document.head.append(l)};
   add('apple-touch-icon',i180);add('icon',i192,'image/png');
-  const man={name:'Katalog',short_name:'Katalog',start_url:location.href.split('#')[0],scope:location.href.replace(/[^/]*$/,''),display:'standalone',display_override:/android|iphone|ipad|ipod/i.test(navigator.userAgent)?['fullscreen','standalone']:['standalone'],background_color:'#16212b',theme_color:'#16212b',
+  const man={name:'Katalog',short_name:'Katalog',start_url:location.href.split('#')[0],scope:location.href.replace(/[^/]*$/,''),display:'standalone',background_color:'#16212b',theme_color:'#16212b',
     icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
   add('manifest',URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'})))}catch(e){}})();
 let deferredInstall=null;
-const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
 addEventListener('appinstalled',()=>{deferredInstall=null;$('#inst').hidden=true});
 $('#inst').hidden=standalone();
 function instDlg(){const f=$('#instForm'),ua=navigator.userAgent,
-  iOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
-  android=/android/i.test(ua),fx=/firefox\//i.test(ua),edge=/edg(e|a|ios)?\//i.test(ua),
-  chromium=/chrome\/|crios\//i.test(ua)&&!edge,safari=/safari\//i.test(ua)&&!chromium&&!edge&&!fx,
-  fs=!!document.documentElement.requestFullscreen,isFs=!!document.fullscreenElement,
-  how=iOS?'<p>Sur iPhone ou iPad (Safari) : touchez <strong>Partager</strong> (le carré avec une flèche), puis <strong>Sur l’écran d’accueil</strong>.</p>'
-   :android?(fx?'<p>Sur Android (Firefox) : touchez le menu <strong>⋮</strong>, puis <strong>Installer</strong>.</p>':'<p>Sur Android (Chrome) : touchez le menu <strong>⋮</strong>, puis <strong>Installer l’application</strong> (ou <strong>Ajouter à l’écran d’accueil</strong>).</p>')
-   :fx?'<p><strong>Firefox</strong> sait épingler un site à la barre des tâches comme une application, mais seulement sous Windows, et en option expérimentale. Activez d’abord <strong>Ajouter des sites à votre barre des tâches</strong> dans la page <code>about:preferences#experimental</code> <button type="button" id="inst3">Copier l’adresse</button> puis cliquez sur l’icône <strong>Ajouter à la barre des tâches</strong> à droite de la barre d’adresse. Sur les autres systèmes, Firefox ne peut pas installer de site : utilisez le plein écran (F11).</p>'
-   :edge?'<p>Dans Edge : cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur <strong>⋯</strong> puis <strong>Applications</strong> puis <strong>Installer ce site en tant qu’application</strong>.</p>'
-   :chromium?'<p>Dans Chrome : cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur <strong>⋮</strong> puis <strong>Installer Katalog</strong> (ou <strong>Enregistrer et partager</strong> puis <strong>Installer la page en tant qu’application</strong>).</p>'
-   :safari?'<p>Dans Safari (macOS Sonoma ou plus récent) : menu <strong>Fichier</strong> puis <strong>Ajouter au Dock</strong>.</p>'
-   :'<p>Cherchez « Installer » ou « Ajouter à l’écran d’accueil » dans le menu de votre navigateur.</p>';
-  f.innerHTML=`<h3>Application plein écran</h3>
-  <p><strong>Installer comme application</strong> : Katalog s’ouvre alors sans la barre du navigateur, depuis une icône.</p>
+  iOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  f.innerHTML=`<h3>Installer l’application</h3>
+  <p>Katalog est alors lancé depuis une icône de l’écran d’accueil, comme une application, sans la barre du navigateur.</p>
   ${location.protocol==='file:'?'<p style="color:var(--danger)">Cette page est ouverte depuis un fichier local : l’installation exige qu’elle soit hébergée à une adresse https://.</p>':''}
-  ${deferredInstall?'<button type="button" class="pri" id="inst1" style="width:100%">Installer maintenant</button>':how}
-  <p style="margin-top:16px"><strong>Plein écran sans installer</strong></p>
-  ${fs?`<button type="button" id="inst2" style="width:100%">${isFs?'Quitter le plein écran':'Passer en plein écran'}</button>`:'<p>Non disponible sur ce navigateur (iPhone) : utilisez l’installation ci-dessus.</p>'}
+  ${deferredInstall?'<button type="button" class="pri" id="inst1" style="width:100%">Installer maintenant</button>':iOS?'<p>Sur iPhone ou iPad (Safari) : touchez <strong>Partager</strong> (le carré avec une flèche), puis <strong>Sur l’écran d’accueil</strong>.</p>':'<p>Sur Android (Chrome) : touchez le menu <strong>⋮</strong>, puis <strong>Installer l’application</strong> (ou <strong>Ajouter à l’écran d’accueil</strong>).</p>'}
   <div class="btns"><button class="pri">Fermer</button></div>`;
   if($('#inst1'))$('#inst1').onclick=async()=>{deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('#instDlg').close()};
-  if($('#inst2'))$('#inst2').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Plein écran refusé par le navigateur.'));$('#instDlg').close()};
-  if($('#inst3'))$('#inst3').onclick=()=>{navigator.clipboard?.writeText('about:preferences#experimental').then(()=>toast('Adresse copiée : collez-la dans la barre d’adresse.'),()=>toast('Copie impossible.'))};
   $('#instDlg').showModal()}
 $('#inst').onclick=instDlg;
 
 /* numéro de version MAJEUR.MINEUR.CORRECTIF : nouvelle fonction = MINEUR+1 ; correction ou ajustement visuel = CORRECTIF+1 ; refonte = MAJEUR+1 */
-const VERSION='1.8.0';
+const VERSION='1.7.1';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='v'+VERSION);
 
 /* ---------- démarrage ---------- */
