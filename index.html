@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16212b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Katalog">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Katalog</title>
+<style>
+:root{--bg:#e8ecef;--panel:#f7f9fa;--ink:#16212b;--mute:#5b6b78;--line:#cbd3da;--acc:#0e6e73;--danger:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:260px 1fr}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.del{color:var(--danger)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{border:1px solid var(--line);border-radius:6px;padding:6px 9px;background:#fff;min-width:0}
+aside{background:var(--ink);color:#dbe4ea;display:flex;flex-direction:column;padding:18px 12px;gap:6px;overflow-y:auto;overflow-x:hidden}
+h1 .ver,h2 .ver{font-size:12px;font-weight:400;letter-spacing:0;opacity:.65;margin-left:8px;white-space:nowrap}
+aside h1{font-size:21px;margin:0 8px;color:#fff;font-weight:600;letter-spacing:.2px}
+.obj{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-radius:10px;padding:11px 14px;background:#243448;color:#e6edf3;transition:transform .12s,filter .12s}
+.obj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.obj small{flex:none;min-width:26px;text-align:center;padding:1px 8px;border-radius:999px;background:#0003;color:inherit;font-size:12px;font-weight:600}
+.obj:hover{filter:brightness(1.12)}
+.obj:not(.on):hover{transform:translateX(3px)}
+.obj.on{font-weight:700;outline:2px solid #fff;outline-offset:3px}
+.obj.on:not(.col){background:#2f4560}
+.obj.on::after{content:"";position:absolute;right:-12px;top:50%;transform:translateY(-50%);border:9px solid transparent;border-left-width:0;border-right-color:var(--bg)}
+#list{display:grid;gap:8px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin:0 4px 0 8px;border:1px solid #0004}
+.dot.none{background:#fff linear-gradient(135deg,transparent 42%,#b3261e 42%,#b3261e 58%,transparent 58%)}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,30px);gap:8px}
+.sw{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent;box-shadow:inset 0 0 0 1px #0003}
+.sw:hover{transform:scale(1.1)}
+.sw[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 3px #fff}
+.sw.none{background:#fff linear-gradient(135deg,transparent 45%,#b3261e 45%,#b3261e 55%,transparent 55%);border:2px dashed var(--line)}
+.sw.none[aria-checked=true]{border:2px solid var(--ink)}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hd button{padding:2px 9px}
+#dst{display:block;font-size:12px;font-weight:400;opacity:.75;overflow-wrap:anywhere}
+#dst:empty{display:none}
+#open{display:none;position:fixed;top:14px;left:14px;z-index:20;box-shadow:0 2px 8px #0003}
+body.col{grid-template-columns:minmax(0,1fr)}
+body.col aside{display:none}
+body.col #open{display:block}
+body.col main{padding-left:140px}
+aside .bar{margin-top:auto;display:grid;gap:6px;padding-top:14px}
+aside button{background:#25364a;border-color:#33485f;color:#dbe4ea}
+aside button:hover{border-color:#5fd0c8}
+main{padding:20px 24px;overflow:auto;min-width:0}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.top h2{margin:0;font-size:22px;flex:1 1 200px}
+.top h2 small{font-size:14px;color:var(--mute);font-weight:400;margin-left:8px}
+.wrap{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 110px)}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{padding:7px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:#dde4e9;cursor:pointer;white-space:nowrap;user-select:none;z-index:2}
+th.na{cursor:default}
+tbody tr:hover{background:#eaf3f3}
+td:first-child{font-weight:600}
+td{overflow-wrap:anywhere}
+th,td{border-right:1px solid #bcc7d0}
+th:last-child,td:last-child{border-right:0}
+table.nosep th,table.nosep td{border-right:0}
+th{padding-right:16px;overflow:hidden;text-overflow:ellipsis}
+th[draggable]{cursor:grab}
+th.over{box-shadow:inset 3px 0 0 var(--acc)}
+.rz{position:absolute;top:0;right:0;width:9px;height:100%;cursor:col-resize;touch-action:none}
+.rz:hover,.rz:active{background:linear-gradient(90deg,transparent 3px,var(--acc) 3px,var(--acc) 5px,transparent 5px)}
+td.id{color:var(--mute);width:1%;font-weight:400}
+td.act{white-space:nowrap;width:1%}
+td.act button{padding:3px 9px;font-size:13px}
+.empty{padding:30px;color:var(--mute)}
+.ic{text-decoration:none;font-size:18px;margin-right:4px}
+.pv{position:relative;display:inline-block}
+.pv img{display:none}
+#helpDlg{width:min(720px,94vw)}
+#helpDlg details{border-bottom:1px solid var(--line);padding:8px 0}
+#helpDlg summary{cursor:pointer;font-weight:600}
+#helpDlg p,#helpDlg ul{margin:8px 0}
+#helpDlg ul{padding-left:20px}
+#helpDlg li{margin:3px 0}
+#helpDlg code{background:#e8ecef;padding:1px 5px;border-radius:4px}
+#lock{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:2000}
+#lock[hidden]{display:none}
+#lock form{background:var(--panel);padding:26px;border-radius:10px;width:min(340px,90vw);display:grid;gap:12px}
+#lock h2{margin:0}
+#lerr{color:var(--danger);min-height:1.3em;font-size:14px}
+#pvbox{display:none;position:fixed;z-index:1000;max-width:min(360px,80vw);max-height:60vh;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px #0003;pointer-events:none}
+dialog{border:0;border-radius:10px;padding:20px;width:min(520px,94vw);box-shadow:0 10px 40px #0005}
+dialog::backdrop{background:#16212b99}
+dialog h3{margin:0 0 14px}
+.f{display:grid;gap:4px;margin-bottom:10px}
+.f label{font-size:13px;color:var(--mute)}
+.f input{width:100%}
+.irow{display:flex;gap:6px}
+.irow button{padding:4px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;background:#eaf3f3;border:1px solid var(--line);border-radius:6px;padding:3px 4px 3px 6px;max-width:100%;font-size:13px}
+.chip img{width:32px;height:32px;object-fit:cover;border-radius:4px}
+.chip a{color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+.chip small{color:var(--mute)}
+.chip button{padding:0 6px;border:0;background:none;color:var(--danger)}
+.f.drop{outline:2px dashed var(--acc);outline-offset:3px;border-radius:6px}
+.crow{display:flex;gap:6px;margin-bottom:6px}
+.crow input[data-i]{flex:1}
+.ck{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;color:var(--mute);cursor:pointer}
+.ck input{padding:0;width:auto;margin:0}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.btns .sp{margin-right:auto}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:6px;display:none;z-index:99}
+.qw{position:relative;display:inline-block}
+.qw input{padding-right:32px}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.qx{position:absolute;right:3px;top:50%;transform:translateY(-50%);border:0;background:none;padding:2px 8px;font-size:15px;color:var(--mute);border-radius:6px}
+.qx[hidden]{display:none}
+.sec{margin:6px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute)}
+.rl{display:grid;gap:8px;margin:0 0 14px}
+.rl a{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;text-decoration:none}
+.rl .ico{font-size:20px}
+.rl .t{min-width:0;flex:1}
+.rl .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl .t small{color:var(--mute)}
+.fig{margin:0 0 12px}
+.fig img{width:100%;max-height:72dvh;object-fit:contain;background:#0001;border-radius:8px;display:block}
+.fig figcaption{font-size:12px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
+.srch{display:contents}
+#stog{font-weight:600}
+#stog .chev{display:inline-block;transition:transform .15s}
+.mob,#mbar,#scrim,#totop{display:none}
+#mbar .ver{font-size:12px;font-weight:400;opacity:.7;margin-left:8px}
+@media(max-width:760px){
+  body{display:block;font-size:16px;-webkit-text-size-adjust:100%}
+  html,body{height:auto;min-height:100%;overflow-anchor:none}
+  :root{--mbh:calc(60px + env(safe-area-inset-top,0px))}
+  #mbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;height:var(--mbh);box-sizing:border-box;background:var(--ink);color:#fff;padding:env(safe-area-inset-top,0px) 12px 0}
+  #mbar b{font-size:19px}
+  #mbar .sp{flex:1}
+  #mbar button{background:#25364a;border:0;color:#fff;min-width:44px;min-height:44px;border-radius:10px;font-size:18px;padding:0}
+  aside,body.col aside{display:flex;position:fixed;z-index:50;top:0;bottom:0;left:0;width:min(86vw,330px);transform:translateX(-102%);transition:transform .2s;padding-top:max(18px,env(safe-area-inset-top))}
+  body.nav aside{transform:none;box-shadow:0 0 40px #0009}
+  body.nav #scrim{display:block;position:fixed;inset:0;background:#0007;z-index:40}
+  #stk{position:sticky;top:var(--mbh);z-index:25;background:var(--bg);margin:0 -12px 10px;padding:8px 12px;box-shadow:0 6px 10px -8px #0006}
+  #stk .stw{display:flex;gap:8px}
+  #qchip{flex:0 0 48px;min-height:48px;padding:0;font-size:18px;background:#fff}
+  .top .qw{flex:1 1 100%}
+  .qw input{width:100%;box-sizing:border-box}
+  .qx{padding:10px 12px}
+  #stog{display:flex;flex:1;min-width:0;box-sizing:border-box;align-items:center;gap:8px;min-height:48px;margin:0;background:#fff;font-size:18px;text-align:left}
+  #stk .top{margin:8px 0 0}
+  #stog .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #stog .cnt{font-weight:400;color:var(--mute);font-size:13px;white-space:nowrap}
+  #stog .chev{margin-left:auto}
+  .srch{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
+  .top.sfold .srch,.top.sfold #add,.top.sfold #ed{display:none}
+  #stog[aria-expanded=false] .chev{transform:rotate(-90deg)}
+  #stk .top.sfold{margin:0}
+  body.scrolled #totop{display:flex;position:fixed;right:14px;bottom:max(16px,env(safe-area-inset-bottom));z-index:30;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--acc);color:#fff;align-items:center;justify-content:center;font-size:22px;box-shadow:0 3px 12px #0006}
+  #inst:not([hidden]){display:block}
+  #open,body.col #open{display:none}
+  aside .hd #cl{display:none}
+  aside .hd button{min-height:40px;min-width:40px}
+  aside button{min-height:44px}
+  .obj.on::after{display:none}
+  main,body.col main{padding:0 12px 24px;overflow:visible}
+  .top{gap:8px}
+  .top h2{display:none}
+  .top select,.top input{flex:1 1 100%;min-height:44px}
+  .top .mob{display:block}
+  .top #sortc{flex:1 1 calc(100% - 56px)}
+  .top #sortd{flex:0 0 48px;padding:0}
+  .top button{flex:1 1 calc(50% - 4px);min-height:44px}
+  input:not([type=checkbox]):not([type=radio]):not([type=color]),select{font-size:16px;min-height:44px}
+  .wrap{max-height:none;overflow:visible;background:none;border:0}
+  table,tbody{display:block;width:100%!important}
+  colgroup,thead{display:none}
+  tbody tr{cursor:pointer;display:block;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:8px 12px}
+  tbody td{display:flex;gap:10px;align-items:baseline;border:0!important;padding:4px 0;width:auto!important;font-weight:400}
+  tbody td:empty{display:none}
+  tbody td::before{content:attr(data-l);flex:0 0 32%;max-width:32%;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+  tbody td:first-child{font-size:17px;font-weight:600}
+  tbody td:first-child::before{display:none}
+  tbody td.act{padding-top:10px;gap:8px}
+  tbody td.act::before{display:none}
+  tbody td.act button{flex:1;min-height:44px;font-size:15px}
+  dialog,#helpDlg{width:100vw!important;max-width:100vw;margin:auto 0 0 0;border-radius:16px 16px 0 0;max-height:92dvh;padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+  .btns button{min-height:44px}
+  .crow{flex-wrap:wrap}
+  .crow input[data-i]{flex:1 1 100%}
+  .pal{grid-template-columns:repeat(auto-fill,38px)}
+  .sw{width:38px;height:38px}
+}
+</style>
+</head>
+<body>
+<div id="lock" hidden><form id="lockForm"><h2>Katalog<span class="ver"></span></h2><p style="margin:0">Saisissez le mot de passe pour ouvrir vos données.</p><input type="password" id="lpw" autocomplete="current-password" aria-label="Mot de passe"><button class="pri">Déverrouiller</button><div id="lerr" role="alert"></div></form></div>
+<header id="mbar"><button id="mnav" aria-label="Ouvrir le menu">☰</button><b>Katalog<span class="ver"></span></b><span class="sp"></span><button id="hlp2" aria-label="Aide">?</button></header>
+<div id="scrim"></div>
+<button id="totop" aria-label="Retour en haut de la page" title="Retour en haut">↑</button>
+<aside>
+  <div class="hd"><h1>Katalog<span class="ver"></span></h1><span style="display:flex;gap:6px"><button id="hlp" aria-label="Aide" title="Aide">?</button><button id="cl" aria-label="Replier le panneau" title="Replier le panneau">◀</button></span></div>
+  <div id="list"></div>
+  <button id="newObj">+ Nouveau catalogue</button>
+  <div class="bar">
+    <button id="pwb">🔒 Mot de passe</button>
+    <button id="dbxb">☁ Dropbox<span id="dst"></span></button>
+    <button id="exp">Sauvegarder</button>
+    <button id="imp">Restaurer</button>
+    <input type="file" id="impf" accept=".json" hidden>
+    <button id="inst" hidden>📲 Application plein écran</button>
+    <button id="csvm">CSV (import / export)</button>
+    <input type="file" id="csvf" accept=".csv,.tsv,.txt,text/csv" hidden>
+  </div>
+</aside>
+<button id="open" aria-label="Afficher le panneau" title="Afficher le panneau">☰ Katalog</button>
+<main id="main"></main>
+
+<dialog id="rowDlg"><form method="dialog" id="rowForm"></form></dialog>
+<dialog id="objDlg"><form method="dialog" id="objForm"></form></dialog>
+<dialog id="helpDlg"><h3>Aide</h3>
+<details open><summary>Présentation</summary>
+<p>Katalog range des listes d’éléments dans des <strong>catalogues</strong>. Chaque catalogue est un tableau dont vous choisissez les colonnes. Tout fonctionne dans le navigateur, sans serveur ni base de données : les données sont enregistrées dans le navigateur lui-même.</p>
+<p><strong>Important :</strong> ces données sont propres à ce navigateur, à ce profil et à l’emplacement du fichier. Vider les données du site les efface. Faites régulièrement une sauvegarde JSON, ou activez la synchro Dropbox.</p></details>
+
+<details><summary>Catalogues</summary>
+<ul>
+<li><strong>+ Nouveau catalogue</strong> : donnez un nom et définissez les colonnes.</li>
+<li><strong>Modifier le catalogue</strong> (bouton au-dessus du tableau) : renommer, ajouter, renommer ou supprimer des colonnes, les ordonner avec ↑ et ↓, supprimer tout le catalogue. Supprimer une colonne supprime ses données, après confirmation.</li>
+<li><strong>Couleur du bouton</strong> : dépliez la section (repliée par défaut) et choisissez une couleur parmi 36 couleurs variées pour repérer le catalogue dans le panneau de gauche. « Aucune » (la pastille barrée) la retire. Le texte du bouton s’adapte automatiquement pour rester lisible.</li>
+<li>Case <strong>Pièce jointe</strong> sur une colonne : cette colonne accepte des fichiers (voir plus bas).</li>
+<li>Case <strong>Afficher la colonne N°</strong> : affiche ou masque la colonne des numéros, réglage propre à chaque catalogue. Quand elle est affichée, elle figure dans la liste des colonnes et se place avec ↑ et ↓ comme les autres.</li>
+<li>Case <strong>Afficher les séparateurs de colonnes</strong> : traits verticaux entre les colonnes, réglage propre à chaque catalogue.</li>
+<li>Cliquez sur un catalogue dans le panneau de gauche pour l’afficher. Le nombre d’entrées est indiqué à côté de son nom.</li>
+</ul></details>
+
+<details><summary>Entrées (lignes)</summary>
+<ul>
+<li><strong>Ajouter</strong> ouvre un formulaire avec un champ par colonne. <strong>Modifier</strong> et <strong>Supprimer</strong> se trouvent à droite de chaque ligne.</li>
+<li>Sur mobile, un <strong>appui</strong> sur une carte affiche en grand les images de la ligne (liens image <code>@@</code> et <code>@@@</code>, fichiers joints). Les autres ressources de la ligne (pages web, téléchargements, fichiers joints) sont listées en haut de cet aperçu et s’ouvrent d’un appui. Une ligne sans image mais avec des ressources ouvre aussi cet aperçu. Le bouton « Modifier » de l’aperçu ouvre la modification.</li>
+<li>Un <strong>double-clic</strong> sur une ligne ouvre directement sa modification (sauf sur les icônes de lien et de fichier, qui gardent leur action).</li>
+<li>La colonne <strong>N°</strong> est le numéro de l’entrée, attribué automatiquement. Elle peut être masquée dans « Modifier le catalogue ».</li>
+</ul></details>
+
+<details><summary>Recherche et tri</summary>
+<ul>
+<li>Le champ <strong>Rechercher</strong> filtre les lignes pendant la saisie, sans tenir compte des majuscules ni des accents. La liste déroulante à côté limite la recherche à une colonne.</li>
+<li>Le titre indique « x / y entrées » quand un filtre est actif.</li>
+<li>Le bouton <strong>✕</strong> à droite du champ de recherche (ou la touche Échap) efface le texte du filtre d’un seul geste. Sur mobile, un ✕ apparaît aussi à droite du bandeau tant qu’une recherche est active, même zone repliée.</li>
+<li>Sur mobile, le bandeau en haut de la liste (nom du catalogue et nombre d’entrées) replie ou déplie toute la zone qui est dessous : recherche, tri, boutons « Ajouter » et « Modifier le catalogue ». Un point • apparaît à côté du nom quand une recherche ou un tri est actif. Le choix est mémorisé. Le bandeau et la barre du haut restent affichés en haut de l’écran pendant que vous faites défiler la liste. La zone se replie toute seule quand vous défilez vers le bas, et se rouvre quand vous revenez tout en haut (si vous l’ouvrez à la main en cours de défilement, elle s’ouvre sous le bandeau en repoussant la liste vers le bas, et se replie de nouveau dès que vous défilez un peu plus vers le bas).</li>
+<li>Cliquez sur un <strong>en-tête de colonne</strong> pour trier. Un second clic inverse l’ordre. Le tri respecte les nombres (2 avant 10).</li>
+</ul></details>
+
+<details><summary>Colonnes : ordre et largeur</summary>
+<ul>
+<li><strong>Déplacer</strong> : glissez l’en-tête d’une colonne sur un autre en-tête. Un trait marque la destination. La colonne N° se déplace de la même façon.</li>
+<li><strong>Redimensionner</strong> : glissez le bord droit d’un en-tête.</li>
+<li>L’ordre et les largeurs sont mémorisés pour chaque catalogue. Au clavier, l’ordre se change avec ↑ et ↓ dans « Modifier le catalogue ».</li>
+</ul></details>
+
+<details><summary>Liens : is.gd et adresses web</summary>
+<p>Dans n’importe quel champ, ajoutez un lien précédé d’un préfixe. Les icônes apparaissent dans le tableau.</p>
+<p><strong>Liens courts is.gd</strong> (le code seul suffit) :</p>
+<ul>
+<li><code>@@code</code> : image (icône 🔍, aperçu au survol)</li>
+<li><code>!!code</code> : page web (icône 📄)</li>
+<li><code>**code</code> : téléchargement (icône ⬇️)</li>
+</ul>
+<p>Exemple : <code>@@F79EGLX</code>. Vous pouvez aussi coller l’adresse is.gd complète.</p>
+<p><strong>Adresses web quelconques</strong> (préfixe à trois caractères, suivi de l’adresse) :</p>
+<ul>
+<li><code>@@@https://site.fr/photo.jpg</code> : image</li>
+<li><code>!!!https://site.fr/page</code> : page web</li>
+<li><code>***https://site.fr/fichier.zip</code> : téléchargement</li>
+</ul>
+<p>Si « https:// » est omis, il est ajouté automatiquement. Les adresses de type javascript: ou data: sont refusées. Ces liens demandent une connexion internet.</p></details>
+
+<details><summary>Pièces jointes (fichiers locaux)</summary>
+<ul>
+<li>Cochez <strong>Pièce jointe</strong> sur une colonne dans « Modifier le catalogue ».</li>
+<li>Dans « Modifier l’entrée », cette colonne a un bouton <strong>📎</strong> (plusieurs fichiers possibles) et accepte le <strong>glisser-déposer</strong> sur son champ.</li>
+<li>Chaque fichier apparaît sous forme de pastille : miniature pour les images, nom (clic pour télécharger), taille et <strong>✕</strong> pour le retirer.</li>
+<li>Dans le tableau, les images ont une icône 🔍 avec aperçu au survol, les autres fichiers une icône 📎 qui les télécharge.</li>
+<li>Les fichiers sont stockés dans les données. Au-delà de 8 Mo, une confirmation est demandée, car ils alourdissent les sauvegardes et la synchro. Un fichier retiré ou une entrée supprimée libère l’espace correspondant.</li>
+</ul></details>
+
+<details><summary>Sauvegarde et restauration (JSON)</summary>
+<ul>
+<li><strong>Sauvegarder</strong> télécharge un fichier JSON : il contient tous les catalogues, les pièces jointes, l’ordre et la largeur des colonnes.</li>
+<li><strong>Restaurer</strong> remplace toutes les données actuelles par celles du fichier, après confirmation. Si le fichier est protégé par un mot de passe, il vous est demandé si besoin.</li>
+</ul></details>
+
+<details><summary>Fichiers CSV</summary>
+<p>Le bouton <strong>CSV (import / export)</strong> propose deux actions.</p>
+<ul>
+<li><strong>Exporter</strong> le catalogue affiché : séparateur point-virgule, accents corrects dans Excel. Les liens deviennent des adresses complètes et les fichiers joints apparaissent sous la forme [nom]. Le CSV n’est jamais chiffré.</li>
+<li><strong>Importer</strong> : séparateur et encodage détectés automatiquement. Vous choisissez de créer un nouveau catalogue ou d’ajouter les lignes à celui qui est affiché, en associant chaque colonne du CSV à une colonne existante. La case « première ligne = noms de colonnes » est modifiable. Il n’y a pas de détection des doublons.</li>
+<li>Le CSV sert à lire ou réutiliser les données dans un tableur. Pour une copie fidèle, utilisez le JSON.</li>
+</ul></details>
+
+<details><summary>Mot de passe</summary>
+<ul>
+<li><strong>🔒 Mot de passe</strong> : 8 caractères minimum, saisis deux fois. Il est demandé à chaque ouverture de l’application.</li>
+<li>Il chiffre (AES-256) les données du navigateur, les sauvegardes JSON et le fichier Dropbox.</li>
+<li>Vous pouvez ensuite le changer, supprimer la protection ou verrouiller immédiatement.</li>
+<li><strong>Un mot de passe perdu ne peut pas être récupéré.</strong> Gardez-le en lieu sûr, ainsi qu’une sauvegarde.</li>
+<li>Les anciennes sauvegardes ou versions Dropbox créées avant l’activation restent en clair.</li>
+</ul></details>
+
+<details><summary>Synchronisation Dropbox</summary>
+<ul>
+<li>Bouton <strong>☁ Dropbox</strong>, trois étapes : ouvrez Dropbox et autorisez l’application, copiez le code affiché, collez-le dans la fenêtre puis cliquez sur « Connecter ». À faire une fois par appareil.</li>
+<li>Les données sont stockées dans <code>bibliotheque.json</code> sur votre Dropbox. Chaque modification y est envoyée automatiquement au bout d’environ 1,5 seconde, et les changements venus d’un autre appareil sont repris quand vous revenez sur la page.</li>
+<li>À la première connexion, si Dropbox contient déjà des données, la page demande lesquelles garder avant d’écraser quoi que ce soit.</li>
+<li>Si deux appareils ont modifié les données en parallèle, la version la plus récente est conservée et l’autre est téléchargée en fichier de sauvegarde.</li>
+<li>Hors ligne, l’application continue de fonctionner. La synchro reprend au retour du réseau. Avec un mot de passe, tous les appareils doivent utiliser le même.</li>
+<li>Sur téléphone, la page doit être hébergée en ligne : un fichier local n’y est pas pratique.</li>
+</ul></details>
+
+<details><summary>Application : installation et plein écran</summary>
+<ul>
+<li>Le bouton <strong>📲 Application plein écran</strong> (panneau de gauche, menu ☰ sur mobile) propose d’<strong>installer</strong> Katalog comme une application, ouverte sans la barre du navigateur, ou de passer <strong>en plein écran</strong> tout de suite. La fenêtre affiche la marche à suivre adaptée à votre navigateur.</li>
+<li>L’installation demande que la page soit ouverte depuis une adresse <code>https://</code> (page hébergée), pas depuis un fichier local.</li>
+<li><strong>Android</strong> (Chrome) : menu ⋮ puis « Installer l’application ». <strong>iPhone</strong> (Safari) : Partager puis « Sur l’écran d’accueil ».</li>
+<li><strong>Ordinateur</strong> : Chrome et Edge proposent l’installation par une icône dans la barre d’adresse ou par leur menu ; Safari (macOS Sonoma ou plus récent) par Fichier puis « Ajouter au Dock ».</li>
+<li><strong>Firefox</strong> : l’installation existe seulement sous Windows, en option expérimentale (page <code>about:preferences#experimental</code>, option « Ajouter des sites à votre barre des tâches », puis icône « Ajouter à la barre des tâches »). Ailleurs, utilisez le plein écran (F11).</li>
+<li>Le plein écran immédiat fonctionne sur ordinateur et sur Android, pas sur iPhone.</li>
+<li>Sur iPhone, l’application de l’écran d’accueil a son propre espace de stockage, séparé de Safari : au premier lancement, restaurez une sauvegarde ou connectez Dropbox pour retrouver vos données.</li>
+<li>Katalog a besoin du réseau pour se lancer. Une fois ouvert, vos données restent disponibles.</li>
+<li>Le bouton disparaît quand vous utilisez déjà l’application installée.</li>
+</ul></details>
+
+<details><summary>Panneau de gauche</summary>
+<ul>
+<li><strong>◀</strong> replie le panneau pour agrandir le tableau, <strong>☰</strong> le rouvre. Le choix est mémorisé.</li>
+<li><strong>?</strong> ouvre cette aide.</li>
+<li>Sur mobile, le bouton <strong>↑</strong> en bas à droite remonte en haut de la liste dès que vous avez fait défiler la page.</li>
+<li>Le numéro de version (par exemple v1.1.0) est affiché à côté du nom <strong>Katalog</strong>. Le deuxième chiffre augmente à chaque nouvelle fonction, le troisième à chaque correction ou ajustement.</li>
+</ul></details>
+
+<form method="dialog"><div class="btns"><button class="pri">Fermer</button></div></form></dialog>
+<dialog id="imgDlg"><div id="imgBox"></div><form method="dialog"><div class="btns"><button type="button" id="imgEdit">Modifier</button><button class="pri">Fermer</button></div></form></dialog>
+<dialog id="instDlg"><form method="dialog" id="instForm"></form></dialog>
+<dialog id="csvMenu"><form method="dialog"><h3>Fichiers CSV</h3>
+  <div style="display:grid;gap:8px"><button type="button" id="csv">Exporter le catalogue affiché</button><button type="button" id="csvi">Importer un fichier CSV…</button></div>
+  <div class="btns"><button class="pri">Fermer</button></div></form></dialog>
+<dialog id="csvDlg"><form method="dialog" id="csvForm"></form></dialog>
+<dialog id="pwDlg"><form method="dialog" id="pwForm"></form></dialog>
+<dialog id="dbxDlg"><form method="dialog" id="dbxForm"></form></dialog>
+<input type="file" id="attf" multiple hidden>
+<img id="pvbox" alt="">
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),
+uid=()=>Math.random().toString(36).slice(2,9);
+let db,files={},cur,sort={c:null,d:1},q='',qc='*',lastInp=null,persist=true;
+
+/* ---------- stockage : IndexedDB du navigateur ---------- */
+const idb=new Promise((ok,ko)=>{const r=indexedDB.open('gestion-objets',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const tx=(m,f)=>idb.then(d=>new Promise((ok,ko)=>{const t=d.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=()=>ko(t.error)}));
+/* ---------- mot de passe : chiffrement AES-256-GCM (clé dérivée par PBKDF2) ---------- */
+let ctx=null;const kc=new Map(),te=new TextEncoder();
+const toB64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)},fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt,iter){const id=pw+'|'+salt+'|'+iter;if(kc.has(id))return kc.get(id);
+  const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:fromB64(salt),iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);kc.set(id,k);return k}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12)),key=await deriveKey(ctx.pw,ctx.salt,600000);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(o)));
+  return {enc:1,iter:600000,salt:ctx.salt,iv:toB64(iv),data:toB64(new Uint8Array(ct))}}
+async function openEnv(e,pw){const key=await deriveKey(pw,e.salt,e.iter);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(e.iv)},key,fromB64(e.data))))}
+async function openAny(e){if(ctx){try{return await openEnv(e,ctx.pw)}catch(x){}}const pw=prompt('Mot de passe de cette sauvegarde :');if(pw===null)throw 0;return openEnv(e,pw)}
+async function persistNow(){
+  if(ctx){const env=await seal({db,files});return tx('readwrite',s=>{s.delete('db');s.delete('files');return s.put(env,'enc')})}
+  return tx('readwrite',s=>{s.delete('enc');s.put(files,'files');return s.put(db,'db')})}
+function unlock(env){return new Promise(ok=>{const f=$('#lockForm'),b=f.querySelector('button');$('#lock').hidden=false;$('#lpw').focus();
+  f.onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';b.disabled=true;
+    try{const pw=$('#lpw').value,d=await openEnv(env,pw);ctx={pw,salt:env.salt};$('#lock').hidden=true;$('#lpw').value='';ok(d)}
+    catch(x){$('#lerr').textContent='Mot de passe incorrect.'}finally{b.disabled=false}}})}
+function setProtection(pw){ctx=pw?{pw,salt:toB64(crypto.getRandomValues(new Uint8Array(16)))}:null;kc.clear();save()}
+function pwDlg(){
+  if(!crypto.subtle)return toast('Chiffrement indisponible dans ce contexte (https ou fichier local requis).');
+  const on=!!ctx,f=$('#pwForm');
+  f.innerHTML=`<h3>Mot de passe</h3><p>${on?'Les données sont chiffrées (AES-256) dans ce navigateur, dans les sauvegardes JSON et sur Dropbox. Le mot de passe est demandé à chaque ouverture.':'Les données seront chiffrées (AES-256) dans ce navigateur, dans les sauvegardes JSON et sur Dropbox, et le mot de passe sera demandé à chaque ouverture.'}</p>
+  <p style="font-size:13px;color:var(--danger)">Un mot de passe perdu ne peut pas être récupéré : gardez-le en lieu sûr.</p>
+  <div class="f"><label>${on?'Nouveau mot de passe':'Mot de passe'} (8 caractères minimum)</label><input type="password" id="p1" autocomplete="new-password"></div>
+  <div class="f"><label>Confirmation</label><input type="password" id="p2" autocomplete="new-password"></div>
+  <div class="btns">${on?'<button type="button" class="del sp" id="prm">Supprimer la protection</button><button type="button" id="plk">Verrouiller maintenant</button>':''}<button type="button" id="pcx">Annuler</button><button class="pri">${on?'Changer':'Activer'}</button></div>`;
+  f.onsubmit=e=>{e.preventDefault();const a=$('#p1').value;
+    if(a.length<8)return toast('8 caractères minimum.');if(a!==$('#p2').value)return toast('Les deux saisies sont différentes.');
+    setProtection(a);$('#pwDlg').close();toast(on?'Mot de passe changé':'Protection activée')};
+  $('#pcx').onclick=()=>$('#pwDlg').close();
+  if(on){$('#prm').onclick=()=>{if(confirm('Supprimer la protection ? Les données seront de nouveau stockées en clair.')){setProtection(null);$('#pwDlg').close();toast('Protection supprimée')}};$('#plk').onclick=()=>location.reload()}
+  $('#pwDlg').showModal();$('#p1').focus()}
+$('#pwb').onclick=pwDlg;
+
+function gc(){const u=new Set();db.objects.forEach(o=>o.rows.forEach(r=>{for(const k in r.v)String(r.v[k]).replace(/§(\w+)/g,(m,i)=>u.add(i))}));for(const i in files)if(!u.has(i))delete files[i]}
+let timer,ptimer,dbx=null;
+function save(pull){clearTimeout(timer);if(!pull){db.rev=Date.now();gc()}
+  timer=setTimeout(()=>{if(persist)persistNow().catch(()=>toast("Enregistrement impossible : faites une sauvegarde JSON."))},300);
+  if(!pull&&dbx){clearTimeout(ptimer);ptimer=setTimeout(sync,1500)}}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+
+/* ---------- affichage ---------- */
+const obj=()=>db.objects.find(o=>o.id===cur),wsum=o=>o.cols.reduce((a,c)=>a+(c.w||160),0)+190+(o.num===false?0:70),
+  npOf=o=>Math.min(Math.max(o.numPos??o.cols.length,0),o.cols.length),
+  disp=o=>{const a=o.cols.map(c=>({c}));if(o.num!==false)a.splice(npOf(o),0,{n:1});return a};
+const webUrl=s=>/^(javascript|data|vbscript|file):/i.test(s)?null:/^https?:\/\//i.test(s)?s:'https://'+s.replace(/^\/\//,'');
+function cell(v){
+  v=String(v??'');let ic='';
+  const txt=v.replace(/(@@@|!!!|\*\*\*|@@|!!|\*\*)(\S+)|§(\w+)/g,(m,k,id,f)=>{
+    if(f){const F=files[f];if(!F)return '';
+      ic+=F.type.startsWith('image/')?`<span class="pv"><a class="ic" href="${F.data}" download="${esc(F.name)}" title="${esc(F.name)}">🔍</a><img data-s="${F.data}" alt=""></span>`:`<a class="ic" href="${F.data}" download="${esc(F.name)}" title="${esc(F.name)}">📎</a>`;
+      return ''}
+    if(k.length===3){const w=webUrl(id);if(!w)return m;const e=esc(w);
+      ic+=k==='@@@'?`<span class="pv"><a class="ic" href="${e}" target="_blank" rel="noopener" title="${e}">🔍</a><img data-s="${e}" alt=""></span>`:`<a class="ic" href="${e}" target="_blank" rel="noopener" title="${e}">${k==='!!!'?'📄':'⬇️'}</a>`;
+      return ''}
+    const c=id.replace(/^(https?:\/\/)?(www\.)?is\.gd\//i,''),u=/^https?:\/\//i.test(c)?c:'https://is.gd/'+encodeURIComponent(c);
+    ic+=k==='@@'?`<span class="pv"><a class="ic" href="${esc(u)}" target="_blank" rel="noopener">🔍</a><img data-s="${esc(u)}" alt=""></span>`:`<a class="ic" href="${esc(u)}" target="_blank" rel="noopener">${k==='!!'?'📄':'⬇️'}</a>`;
+    return ''});
+  return esc(txt.trim())+(ic?(txt.trim()?' ':'')+ic:'');
+}
+let sfold=(()=>{try{return !!localStorage.getItem('sfold')}catch(e){return false}})(),autoFold=false,openY=-1e9,holdUntil=0,lastY=0;
+function render(){
+  const bst=o=>{if(!/^#[0-9a-f]{6}$/i.test(o.color||''))return '';return ` style="background:${o.color}"`};
+  $('#list').innerHTML=db.objects.map(o=>`<button class="obj${bst(o)?' col':''}${o.id===cur?' on':''}" data-id="${o.id}"${bst(o)}><span>${esc(o.name)}</span><small>${o.rows.length}</small></button>`).join('');
+  const o=obj(),m=$('#main');
+  if(!o){m.innerHTML='<p class="empty">Aucun catalogue. Créez-en un avec « Nouveau catalogue ».</p>';return}
+  let rows=o.rows;
+  if(q){const n=norm(q);rows=rows.filter(r=>(qc==='*'?o.cols.map(c=>r.v[c.id]):[r.v[qc]]).some(x=>norm(String(x??'').replace(/(@@|!!|\*\*)\S+/g,'')).includes(n)))}
+  if(o.num===false&&sort.c==='#')sort={c:null,d:1};
+  if(sort.c){const g=r=>sort.c==='#'?r.id:String(r.v[sort.c]??'');rows=[...rows].sort((a,b)=>{const x=g(a),y=g(b);return (typeof x==='number'?x-y:x.localeCompare(y,'fr',{numeric:true,sensitivity:'base'}))*sort.d})}
+  const D=disp(o),arrow=c=>sort.c===c?(sort.d>0?' ▲':' ▼'):'';
+  m.innerHTML=`<div id="stk"><div class="stw mob"><button id="stog" aria-expanded="${!(sfold||autoFold)}"><span class="nm">${esc(o.name)}${(q||sort.c||qc!=='*')?' •':''}</span><small class="cnt">${rows.length}${rows.length!==o.rows.length?' / '+o.rows.length:''} entrées</small><span class="chev">▾</span></button>${q?'<button id="qchip" aria-label="Effacer le filtre" title="Effacer le filtre">✕</button>':''}</div>
+    <div class="top${(sfold||autoFold)?' sfold':''}"><h2>${esc(o.name)}<small>${rows.length}${rows.length!==o.rows.length?' / '+o.rows.length:''} entrées</small></h2>
+    <div class="srch"><select id="qc" aria-label="Colonne"><option value="*">Toutes les colonnes</option>${o.cols.map(c=>`<option value="${c.id}"${c.id===qc?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
+    <span class="qw"><input id="q" type="search" placeholder="Rechercher" value="${esc(q)}" aria-label="Rechercher"><button type="button" id="qclr" class="qx" aria-label="Effacer la recherche" title="Effacer la recherche"${q?'':' hidden'}>✕</button></span>
+    <select id="sortc" class="mob" aria-label="Trier par"><option value="">Trier par…</option>${o.cols.map(c=>`<option value="${c.id}"${sort.c===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}${o.num===false?'':`<option value="#"${sort.c==='#'?' selected':''}>N°</option>`}</select><button id="sortd" class="mob" aria-label="Inverser le tri">${sort.d>0?'▲':'▼'}</button></div>
+    <button class="pri" id="add">Ajouter</button><button id="ed">Modifier le catalogue</button></div></div>
+    <div class="wrap"><table class="${o.sep===false?'nosep':''}" style="width:max(100%,${wsum(o)}px)"><colgroup>${D.map(x=>x.n?'<col style="width:70px">':`<col style="width:${x.c.w||160}px">`).join('')}<col style="width:190px"></colgroup><thead><tr>${D.map(x=>x.n?`<th data-c="#" draggable="true" title="Glisser pour déplacer">N°${arrow('#')}</th>`:`<th data-c="${x.c.id}" draggable="true" title="Glisser pour déplacer · bord droit pour redimensionner">${esc(x.c.name)}${arrow(x.c.id)}<span class="rz" data-c="${x.c.id}"></span></th>`).join('')}<th class="na"></th></tr></thead>
+    <tbody>${rows.map(r=>`<tr data-r="${r.id}">${D.map(x=>x.n?`<td class="id" data-l="N°">${r.id}</td>`:`<td data-l="${esc(x.c.name)}">${cell(r.v[x.c.id])}</td>`).join('')}<td class="act"><button data-a="e">Modifier</button> <button data-a="d" class="del">Supprimer</button></td></tr>`).join('')}</tbody></table>
+    ${rows.length?'':'<p class="empty">Aucune entrée à afficher.</p>'}</div>`;
+}
+
+/* ---------- formulaire d'entrée ---------- */
+const PAL=[["Rouge","#c62626"],["Rouge profond","#9b1e1e"],["Chocolat","#6e463e"],["Cuivre","#864c2f"],["Rouille","#a64d20"],["Ocre","#846119"],["Kaki","#5d5d35"],["Olive","#5f6d15"],["Vert prairie","#2a5b11"],["Vert mousse","#4f703f"],["Vert vif","#177717"],["Vert forêt","#177637"],["Émeraude","#115c37"],["Jade","#167464"],["Vert-de-gris","#305656"],["Sarcelle","#197082"],["Bleu pétrole","#1d6d96"],["Bleu roi","#2860d1"],["Azur","#37599e"],["Bleu acier","#405071"],["Cobalt","#2f4bd7"],["Indigo","#482bd7"],["Violet bleuté","#7846dc"],["Pervenche","#725aa1"],["Améthyste","#69369b"],["Violet","#7a20a8"],["Violet vif","#9c29d6"],["Pourpre vif","#b022b0"],["Prune","#6f3e6f"],["Fuchsia","#8e1b7b"],["Rose","#9a3668"],["Magenta","#bf2471"],["Lie-de-vin","#945369"],["Framboise","#c22559"],["Grenat","#9e3749"],["Cerise","#c42540"]];
+const isAtt=(o,c)=>c.att??o.rows.some(r=>/§\w/.test(r.v[c.id]??''));
+function rowDlg(r){
+  const o=obj(),f=$('#rowForm'),att={},fresh=[];let saved=false,tgt=null;
+  const raw=c=>String(r?r.v[c.id]??'':'');
+  o.cols.forEach(c=>att[c.id]=[...raw(c).matchAll(/§(\w+)/g)].map(m=>m[1]).filter(i=>files[i]));
+  const sz=F=>{const n=F.size??Math.round(F.data.length*.75);return n<1024?n+' o':n<1048576?Math.round(n/1024)+' Ko':(n/1048576).toFixed(1)+' Mo'};
+  const chips=c=>att[c].map(i=>{const F=files[i];return `<span class="chip">${F.type.startsWith('image/')?`<img src="${F.data}" alt="">`:'📎'}<a href="${F.data}" download="${esc(F.name)}" title="${esc(F.name)}">${esc(F.name)}</a><small>${sz(F)}</small><button type="button" data-rm="${c}|${i}" aria-label="Retirer ${esc(F.name)}">✕</button></span>`}).join('');
+  const draw=c=>f.querySelector(`.chips[data-c="${c}"]`).innerHTML=chips(c);
+  f.innerHTML=`<h3>${r?'Modifier l\'entrée':'Nouvelle entrée'}</h3>${o.cols.map(c=>`<div class="f" data-c="${c.id}"${isAtt(o,c)?' data-a="1"':''}><label>${esc(c.name)}</label><div class="irow"><input data-c="${c.id}" value="${esc(raw(c).replace(/\s*§\w+/g,'').trim())}" autocomplete="off">${isAtt(o,c)?`<button type="button" data-ab="${c.id}" title="Joindre des fichiers" aria-label="Joindre des fichiers à ${esc(c.name)}">📎</button>`:''}</div><div class="chips" data-c="${c.id}">${chips(c.id)}</div></div>`).join('')}
+  <div class="btns"><button type="button" id="cx">Annuler</button><button class="pri">Enregistrer</button></div>`;
+  const add=async(c,list)=>{for(const F of list){
+    if(F.size>8e6&&!confirm(`« ${F.name} » est volumineux (${(F.size/1048576).toFixed(1)} Mo) : il alourdira la sauvegarde et la synchro. Joindre quand même ?`))continue;
+    const data=await new Promise(ok=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.readAsDataURL(F)});
+    const id=uid();files[id]={name:F.name,type:F.type||'application/octet-stream',size:F.size,data};fresh.push(id);att[c].push(id)}
+    draw(c)};
+  const clr=()=>f.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+  f.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.ab){tgt=b.dataset.ab;$('#attf').click()}
+    else if(b.dataset.rm){const[c,i]=b.dataset.rm.split('|');att[c]=att[c].filter(x=>x!==i);draw(c)}
+    else if(b.id==='cx')$('#rowDlg').close()};
+  $('#attf').onchange=e=>{const L=[...e.target.files];e.target.value='';if(tgt&&L.length)add(tgt,L)};
+  f.ondragover=e=>{const z=e.target.closest('.f[data-a]');if(!z||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();clr();z.classList.add('drop')};
+  f.ondragleave=e=>{if(!f.contains(e.relatedTarget))clr()};
+  f.ondrop=e=>{const z=e.target.closest('.f[data-a]');if(!z||!e.dataTransfer.files.length)return;e.preventDefault();clr();add(z.dataset.c,[...e.dataTransfer.files])};
+  f.onsubmit=e=>{e.preventDefault();const v={};
+    f.querySelectorAll('input[data-c]').forEach(i=>v[i.dataset.c]=(i.value.trim()+' '+att[i.dataset.c].map(x=>'§'+x).join(' ')).trim());
+    if(r)r.v=v;else o.rows.push({id:o.next++,v});saved=true;save();$('#rowDlg').close();render()};
+  $('#rowDlg').onclose=()=>{if(!saved)fresh.forEach(i=>delete files[i]);$('#attf').onchange=null};
+  $('#rowDlg').showModal();f.querySelector('input')?.focus();
+}
+
+/* ---------- formulaire d'objet ---------- */
+function objDlg(o){
+  const f=$('#objForm'),cols=o?o.cols.map(c=>({...c,att:isAtt(o,c)})):[{id:null,name:'',att:false}];let sep=o?o.sep!==false:true,num=o?o.num!==false:true,np=o&&o.numPos!=null?npOf(o):null,color=/^#[0-9a-f]{6}$/i.test(o?.color||'')?o.color:'';let palOpen=false;
+  const curNp=()=>np==null?cols.length:Math.min(np,cols.length);
+  const D=()=>{const a=cols.map((c,i)=>({i}));if(num)a.splice(curNp(),0,{n:1});return a};
+  const draw=()=>{const nm=$('#on')?$('#on').value:(o?o.name:'');
+    const cname=()=>PAL.find(p=>p[1]===color)?.[0]||(color?'Personnalisée':'Aucune');
+    const sw=(n,c)=>`<button type="button" class="sw${c?'':' none'}" data-col="${c}" role="radio" aria-checked="${c===color}" title="${n}" aria-label="${n}"${c?` style="background:${c}"`:''}></button>`;f.innerHTML=`<h3>${o?'Modifier le catalogue':'Nouveau catalogue'}</h3><div class="f"><label>Nom du catalogue</label><input id="on" value="${esc(nm)}" required></div>
+    <label class="ck" style="margin:0 0 8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="osep"${sep?' checked':''}> Afficher les séparateurs de colonnes</label>
+    <label class="ck" style="margin:0 0 12px;font-size:14px;color:var(--ink)"><input type="checkbox" id="onum"${num?' checked':''}> Afficher la colonne N°</label>
+    <details id="pald" style="margin-bottom:12px"${palOpen?' open':''}><summary style="cursor:pointer;font-size:14px">Couleur du bouton dans le panneau de gauche <span class="dot${color?'':' none'}" id="pdot"${color?` style="background:${color}"`:''}></span><small id="pnm" style="color:var(--mute)">${cname()}</small></summary>
+      <div role="radiogroup" aria-label="Couleur du catalogue" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">${sw('Aucune','')}<small style="color:var(--mute)">Aucune (couleur par défaut)</small></div>
+      <div class="pal">${[...PAL,...(color&&!PAL.some(p=>p[1]===color)?[['Personnalisée',color]]:[])].map(([n,c])=>sw(n,c)).join('')}</div></div></details>
+    <div class="f"><label>Colonnes</label></div>${D().map((x,p)=>x.n?`<div class="crow"><span style="flex:1;align-self:center">N° <small style="color:var(--mute)">(numéro de l’entrée)</small></span><button type="button" data-m="${p},-1" aria-label="Monter la colonne N°">↑</button><button type="button" data-m="${p},1" aria-label="Descendre la colonne N°">↓</button><span style="width:36px"></span></div>`:((i,c)=>`<div class="crow"><input data-i="${i}" value="${esc(c.name)}" placeholder="Nom de la colonne"><label class="ck" title="Cette colonne accepte des pièces jointes"><input type="checkbox" data-a="${i}"${c.att?' checked':''}> Pièce jointe</label><button type="button" data-m="${p},-1" aria-label="Monter la colonne">↑</button><button type="button" data-m="${p},1" aria-label="Descendre la colonne">↓</button><button type="button" class="del" data-x="${i}" aria-label="Supprimer la colonne">✕</button></div>`)(x.i,cols[x.i])).join('')}
+    <button type="button" id="ac">+ Colonne</button>
+    <div class="btns">${o?'<button type="button" class="del sp" id="dobj">Supprimer le catalogue</button>':''}<button type="button" id="cx2">Annuler</button><button class="pri">Enregistrer</button></div>`;
+    f.querySelectorAll('.crow input[data-i]').forEach(i=>i.oninput=()=>cols[i.dataset.i].name=i.value);
+    f.querySelectorAll('.crow input[data-a]').forEach(i=>i.onchange=()=>cols[i.dataset.a].att=i.checked);
+    f.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const c=cols[b.dataset.x];if(c.id&&!confirm(`Supprimer la colonne « ${c.name} » et ses données ?`))return;cols.splice(b.dataset.x,1);draw()});
+    f.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[k,d]=b.dataset.m.split(',').map(Number),a=D(),j=k+d;if(j<0||j>=a.length)return;
+      [a[k],a[j]]=[a[j],a[k]];const nc=a.filter(x=>!x.n).map(x=>cols[x.i]);cols.splice(0,cols.length,...nc);const z=a.findIndex(x=>x.n);if(z>=0)np=z;draw()});
+    $('#ac').onclick=()=>{cols.push({id:null,name:'',att:false});draw();f.querySelectorAll('.crow input[data-i]').item(cols.length-1).focus()};
+    $('#cx2').onclick=()=>$('#objDlg').close();
+    $('#osep').onchange=e=>sep=e.target.checked;
+    $('#onum').onchange=e=>{num=e.target.checked;draw()};
+    f.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{color=s.dataset.col;f.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-checked',x===s));
+      const d=$('#pdot');d.style.background=color;d.classList.toggle('none',!color);$('#pnm').textContent=cname()});
+    $('#pald').ontoggle=e=>palOpen=e.target.open;
+    if(o)$('#dobj').onclick=()=>{if(confirm(`Supprimer définitivement « ${o.name} » et ses ${o.rows.length} entrées ?`)){db.objects=db.objects.filter(x=>x!==o);cur=db.objects[0]?.id;save();$('#objDlg').close();render()}}};
+  f.innerHTML='';draw();
+  f.onsubmit=e=>{e.preventDefault();const ok=cols.filter(c=>c.name.trim());if(!ok.length)return toast('Ajoutez au moins une colonne.');
+    const pos=cols.slice(0,curNp()).filter(c=>c.name.trim()).length;
+    ok.forEach(c=>{c.name=c.name.trim();if(!c.id)c.id='c'+uid()});
+    if(o){const keep=new Set(ok.map(c=>c.id));o.rows.forEach(r=>{for(const k in r.v)if(!keep.has(k))delete r.v[k]});o.name=$('#on').value.trim();o.sep=sep;o.num=num;o.numPos=np==null?undefined:pos;o.color=color;o.cols=ok}
+    else{const n={id:'o'+uid(),name:$('#on').value.trim(),cols:ok,sep,num,numPos:np==null?undefined:pos,color,rows:[],next:1};db.objects.push(n);cur=n.id}
+    sort={c:null,d:1};q='';save();$('#objDlg').close();render()};
+  $('#objDlg').showModal();
+}
+
+/* ---------- événements ---------- */
+$('#list').onclick=e=>{const b=e.target.closest('.obj');if(b){cur=b.dataset.id;sort={c:null,d:1};q='';qc='*';render()}};
+$('#newObj').onclick=()=>objDlg();
+$('#main').onclick=e=>{
+  const o=obj();if(!o)return;
+  if(e.target.closest('#qclr,#qchip')){q='';render();const i=$('#q');if(i&&e.target.closest('#qclr'))i.focus();return}
+  if(e.target.closest('#stog')){const tp=$('.top');sfold=tp.classList.toggle('sfold');autoFold=false;holdUntil=Date.now()+800;openY=sfold?-1e9:scrollY;$('#stog').setAttribute('aria-expanded',!sfold);try{localStorage.setItem('sfold',sfold?'1':'')}catch(x){}return}
+  if(e.target.closest('.rz'))return;
+  if(e.target.id==='sortd'){if(sort.c)sort.d=-sort.d;return render()}
+  if(e.target.id==='add')return rowDlg();
+  if(e.target.id==='ed')return objDlg(o);
+  const th=e.target.closest('th[data-c]');
+  if(th){const c=th.dataset.c;sort=sort.c===c?{c,d:-sort.d}:{c,d:1};return render()}
+  if(mob()){const tr=e.target.closest('tbody tr');
+    if(tr&&!e.target.closest('a,button')){const r=o.rows.find(x=>x.id==tr.dataset.r);if(r)imgView(o,r);return}}
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const r=o.rows.find(x=>x.id==b.closest('tr').dataset.r);
+  if(b.dataset.a==='e')rowDlg(r);
+  else if(confirm('Supprimer cette entrée ?')){o.rows=o.rows.filter(x=>x!==r);save();render()}};
+$('#main').ondblclick=e=>{const tr=e.target.closest('tbody tr');if(!tr||e.target.closest('a,button'))return;
+  const r=obj()?.rows.find(x=>x.id==tr.dataset.r);if(r){getSelection().removeAllRanges();rowDlg(r)}};
+$('#main').onkeydown=e=>{if(e.key==='Escape'&&e.target.id==='q'&&q){q='';render();$('#q').focus()}};
+$('#main').oninput=e=>{
+  if(e.target.id==='q'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('#q');i.focus();i.setSelectionRange(p,p)}};
+$('#main').onchange=e=>{if(e.target.id==='qc'){qc=e.target.value;render()}
+  if(e.target.id==='sortc'){sort=e.target.value?{c:e.target.value,d:sort.d||1}:{c:null,d:1};render()}};
+/* aperçu d'image : élément fixe au premier plan, non rogné par le tableau */
+const pvb=$('#pvbox');let pvCur=null;
+function pvPos(){if(!pvCur)return;const r=pvCur.getBoundingClientRect(),w=pvb.offsetWidth||200,h=pvb.offsetHeight||150;
+  const x=Math.min(Math.max(8,r.left),innerWidth-w-8);let y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);
+  pvb.style.left=x+'px';pvb.style.top=y+'px'}
+function pvHide(){pvCur=null;pvb.style.display='none'}
+pvb.onload=pvPos;
+document.addEventListener('mouseover',e=>{const pv=e.target.closest?.('.pv');if(!pv)return;pvCur=pv;const s=pv.querySelector('img').dataset.s;
+  if(pvb.dataset.s!==s){pvb.dataset.s=s;pvb.removeAttribute('src');pvb.src=s}pvb.style.display='block';pvPos()});
+document.addEventListener('mouseout',e=>{if(e.target.closest?.('.pv')&&!e.relatedTarget?.closest?.('.pv'))pvHide()});
+addEventListener('scroll',pvHide,true);
+/* redimensionner / réordonner les colonnes */
+let rsz=false,dr=null;
+$('#main').addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.rz');if(!h)return;
+  e.preventDefault();rsz=true;h.setPointerCapture(e.pointerId);
+  const o=obj(),c=o.cols.find(x=>x.id===h.dataset.c),col=$('#main colgroup').children[h.closest('th').cellIndex],tb=$('#main table'),x0=e.clientX,w0=c.w||160;
+  h.onpointermove=ev=>{c.w=Math.max(50,Math.round(w0+ev.clientX-x0));col.style.width=c.w+'px';tb.style.width=`max(100%,${wsum(o)}px)`};
+  h.onpointerup=()=>{h.onpointermove=h.onpointerup=null;save();setTimeout(()=>rsz=false,0)}});
+const thOf=e=>e.target.closest?.('th[data-c]');
+$('#main').addEventListener('dragstart',e=>{const th=thOf(e);if(!th||rsz){e.preventDefault();return}dr=th.dataset.c;e.dataTransfer.setData('text/plain',dr);e.dataTransfer.effectAllowed='move'});
+$('#main').addEventListener('dragover',e=>{const th=thOf(e);if(!dr||!th)return;e.preventDefault();document.querySelectorAll('th.over').forEach(x=>x.classList.remove('over'));th.classList.add('over')});
+$('#main').addEventListener('drop',e=>{const th=thOf(e);if(!dr||!th)return;e.preventDefault();
+  const o=obj(),ord=o.cols.map(c=>c.id);if(o.num!==false)ord.splice(npOf(o),0,'#');
+  const a=ord.indexOf(dr),b=ord.indexOf(th.dataset.c);
+  if(a!==b){ord.splice(b,0,ord.splice(a,1)[0]);const by=Object.fromEntries(o.cols.map(c=>[c.id,c]));
+    if(o.num!==false)o.numPos=ord.indexOf('#');o.cols=ord.filter(x=>x!=='#').map(x=>by[x]);save()}dr=null;render()});
+$('#main').addEventListener('dragend',()=>{dr=null;document.querySelectorAll('th.over').forEach(x=>x.classList.remove('over'))});
+/* import CSV : détection du séparateur, UTF-8 ou Windows-1252, nouveau catalogue ou ajout */
+function parseCSV(text){text=text.replace(/^\ufeff/,'');
+  const l1=text.split(/\r?\n/,1)[0],sep=[';','\t',','].map(s=>[s,l1.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],f='',qt=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(qt){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else qt=false}else f+=c}
+    else if(c==='"'&&f==='')qt=true;
+    else if(c===sep){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return {sep,rows:rows.filter(r=>r.some(x=>x.trim()!==''))}}
+async function readText(F){const b=await F.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
+$('#csvi').onclick=()=>$('#csvf').click();
+$('#csvf').onchange=async e=>{const F=e.target.files[0];e.target.value='';if(!F)return;
+  try{const r=parseCSV(await readText(F));if(!r.rows.length)throw 0;csvDlg(F.name.replace(/\.[^.]+$/,''),r.sep,r.rows)}catch(x){toast('Fichier CSV illisible ou vide.')}};
+function csvDlg(fname,sep,all){
+  const f=$('#csvForm'),sn={';':'point-virgule',',':'virgule','\t':'tabulation'}[sep];
+  let mode='new',head=true,name=fname||'Import CSV',map=[];
+  const heads=()=>all[0].map((h,i)=>(head&&h.trim())||'Colonne '+(i+1)),body=()=>head?all.slice(1):all;
+  const guess=()=>{const o=obj();map=heads().map(h=>o?.cols.find(c=>norm(c.name)===norm(h))?.id||'')};
+  const lab='font-size:14px;color:var(--ink)';
+  const draw=()=>{const H=heads(),o=obj();
+    f.innerHTML=`<h3>Importer un CSV</h3><p style="margin:0 0 10px">${esc(fname)} : ${body().length} lignes, ${H.length} colonnes (séparateur : ${sn}).</p>
+    <label class="ck" style="${lab};margin-bottom:12px"><input type="checkbox" id="ih"${head?' checked':''}> La première ligne contient les noms de colonnes</label>
+    <div style="margin-bottom:10px"><label class="ck" style="${lab}"><input type="radio" name="im" value="new"${mode==='new'?' checked':''}> Créer un nouveau catalogue</label>${mode==='new'?`<input id="inm" value="${esc(name)}" style="width:100%;margin-top:6px" aria-label="Nom du catalogue">`:''}</div>
+    ${o?`<div style="margin-bottom:10px"><label class="ck" style="${lab}"><input type="radio" name="im" value="add"${mode==='add'?' checked':''}> Ajouter à « ${esc(o.name)} »</label></div>`:''}
+    ${mode==='add'?H.map((h,i)=>`<div class="crow"><span style="flex:1;align-self:center;overflow:hidden;text-overflow:ellipsis">${esc(h)}</span><select data-i="${i}" aria-label="Colonne pour ${esc(h)}"><option value="">(ignorer)</option>${o.cols.map(c=>`<option value="${c.id}"${map[i]===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>`).join(''):''}
+    <div class="btns"><button type="button" id="icx">Annuler</button><button class="pri">Importer</button></div>`;
+    $('#ih').onchange=e=>{head=e.target.checked;if(mode==='add')guess();draw()};
+    f.querySelectorAll('input[name=im]').forEach(r=>r.onchange=()=>{mode=r.value;if(mode==='add')guess();draw()});
+    if($('#inm'))$('#inm').oninput=e=>name=e.target.value;
+    f.querySelectorAll('select[data-i]').forEach(s=>s.onchange=()=>map[s.dataset.i]=s.value);
+    $('#icx').onclick=()=>$('#csvDlg').close()};
+  f.onsubmit=e=>{e.preventDefault();const H=heads(),B=body();
+    if(mode==='new'){const nm=name.trim();if(!nm)return toast('Donnez un nom au catalogue.');
+      const cols=H.map(h=>({id:'c'+uid(),name:h,att:false}));
+      const n={id:'o'+uid(),name:nm,cols,sep:true,rows:B.map((r,i)=>({id:i+1,v:Object.fromEntries(cols.map((c,j)=>[c.id,(r[j]??'').trim()]))})),next:B.length+1};
+      db.objects.push(n);cur=n.id;sort={c:null,d:1};q='';qc='*';save();render();toast(B.length+' lignes importées')}
+    else{const o=obj();if(!map.some(Boolean))return toast('Associez au moins une colonne.');
+      B.forEach(r=>{const v={};o.cols.forEach(c=>v[c.id]='');map.forEach((id,j)=>{if(id)v[id]=((v[id]?v[id]+' ':'')+(r[j]??'').trim()).trim()});o.rows.push({id:o.next++,v})});
+      save();render();toast(B.length+' lignes ajoutées')}
+    $('#csvDlg').close()};
+  draw();$('#csvDlg').showModal()}
+
+document.querySelectorAll('#hlp,#hlp2').forEach(b=>b.onclick=()=>$('#helpDlg').showModal());
+$('#csvm').onclick=()=>$('#csvMenu').showModal();
+$('#csvMenu').addEventListener('click',e=>{if(e.target.closest('#csv,#csvi'))$('#csvMenu').close()});
+/* export CSV du catalogue affiché (séparateur ; et BOM UTF-8 pour Excel) */
+$('#csv').onclick=()=>{const o=obj();if(!o)return toast('Aucun catalogue à exporter.');
+  if(ctx&&!confirm('Le fichier CSV ne sera pas protégé par le mot de passe. Continuer ?'))return;
+  const url=id=>{const c=id.replace(/^(https?:\/\/)?(www\.)?is\.gd\//i,'');return /^https?:\/\//i.test(c)?c:'https://is.gd/'+c};
+  const txt=v=>String(v??'').replace(/(@@@|!!!|\*\*\*|@@|!!|\*\*)(\S+)|§(\w+)/g,(m,k,id,f)=>f?(files[f]?'['+files[f].name+']':''):k.length===3?(webUrl(id)||id):url(id)).replace(/ {2,}/g,' ').trim();
+  const q=s=>/[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  const lines=[o.cols.map(c=>q(c.name)).join(';'),...o.rows.map(r=>o.cols.map(c=>q(txt(r.v[c.id]))).join(';'))];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='catalogue-'+(norm(o.name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'export')+'-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('#exp').onclick=async()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(ctx?await seal({db,files}):{db,files})],{type:'application/json'}));
+  a.download='catalogue-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('#imp').onclick=()=>$('#impf').click();
+$('#impf').onchange=e=>{const F=e.target.files[0];e.target.value='';if(!F)return;
+  F.text().then(async t=>{let d=JSON.parse(t);if(d.enc)d=await openAny(d);if(!d.db?.objects)throw 0;
+    if(!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?'))return;
+    db=d.db;files=d.files||{};cur=db.objects[0]?.id;q='';sort={c:null,d:1};save();render();toast('Sauvegarde restaurée')}).catch(()=>toast('Fichier de sauvegarde invalide.'))};
+
+/* ---------- synchro Dropbox (sans adresse de retour : on colle le code affiché) ---------- */
+const KEY='9kt2vs82smx9tp2',PATH='/bibliotheque.json';let ver='',busy=false;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const setSt=m=>{$('#dst').textContent=m??(dbx?'☁ Dropbox connecté':'')};
+async function tokenReq(p){const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({client_id:KEY,...p})});if(!r.ok)throw new Error('Dropbox '+r.status);return r.json()}
+const saveDbx=()=>tx('readwrite',s=>s.put(dbx,'dbx')).catch(()=>{});
+async function access(){if(dbx.at&&Date.now()<dbx.exp-60000)return dbx.at;
+  const j=await tokenReq({grant_type:'refresh_token',refresh_token:dbx.rt});dbx.at=j.access_token;dbx.exp=Date.now()+j.expires_in*1000;await saveDbx();return dbx.at}
+const errHint=e=>{if(/mot de passe|chiffr/i.test(e.message))toast(e.message)};
+async function unwrap(o){if(!o.enc)return o;if(!ctx)throw new Error('Dropbox contient des données chiffrées : activez ici le même mot de passe.');
+  try{return await openEnv(o,ctx.pw)}catch(e){throw new Error('Le mot de passe diffère de celui des données Dropbox.')}}
+async function remote(){const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+await access(),'Dropbox-API-Arg':JSON.stringify({path:PATH})}});
+  if(r.status===409)return null;if(!r.ok)throw new Error('Dropbox '+r.status);return unwrap(JSON.parse(await r.text()))}
+async function upload(){const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+await access(),'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:PATH,mode:'overwrite',mute:true})},body:JSON.stringify(ctx?await seal({db,files}):{db,files})});
+  if(!r.ok)throw new Error('Dropbox '+r.status)}
+function backup(x){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(x)],{type:'application/json'}));a.download='catalogue-conflit-'+Date.now()+'.json';a.click();toast("Conflit : l'autre version a été téléchargée en sauvegarde.")}
+function adopt(d){db=d.db;files=d.files||{};if(!db.objects.some(o=>o.id===cur))cur=db.objects[0]?.id;save(true);render()}
+async function sync(){if(!dbx||busy)return;busy=true;setSt('⟳ Synchro…');
+  try{const d=await remote(),lr=db.rev||0,rr=d?.db?.rev||0,last=dbx.last||0;
+    if(!d||lr>rr){if(d&&rr>last&&lr>last)backup(d);await upload()}
+    else if(rr>lr){if(lr>last)backup({db,files});adopt(d);toast('Données mises à jour depuis Dropbox')}
+    dbx.last=Math.max(lr,rr);await saveDbx();setSt()}
+  catch(e){setSt(navigator.onLine?'⚠ Synchro impossible':'⚠ Hors ligne');errHint(e)}finally{busy=false}}
+async function first(){try{const d=await remote();
+  if(d?.db?.objects){
+    if(confirm('Dropbox contient déjà des données. Les charger à la place de celles de cet appareil ?')){adopt(d);dbx.last=db.rev||0;await saveDbx();setSt();return}
+    if(!confirm('Écraser alors les données Dropbox avec celles de cet appareil ?'))return disconnect()}
+  await sync()}catch(e){setSt('⚠ Synchro impossible');errHint(e)}}
+async function disconnect(){dbx=null;await tx('readwrite',s=>s.delete('dbx')).catch(()=>{});setSt();dbxDlg()}
+async function dbxDlg(){const f=$('#dbxForm');let url='';
+  if(!dbx){ver=b64u(crypto.getRandomValues(new Uint8Array(48)));
+    url='https://www.dropbox.com/oauth2/authorize?client_id='+KEY+'&response_type=code&token_access_type=offline&code_challenge_method=S256&code_challenge='+b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)))}
+  f.innerHTML=`<h3>Synchronisation Dropbox</h3>`+(dbx?
+   `<p>Connecté. Les modifications sont envoyées à Dropbox automatiquement, et reprises à chaque retour sur la page.</p><div class="btns"><button type="button" class="del sp" id="dx3">Se déconnecter</button><button type="button" id="dx2">Synchroniser maintenant</button><button class="pri">Fermer</button></div>`:
+   `<ol><li><a href="${url}" target="_blank" rel="noopener">Ouvrir Dropbox</a> et autorisez l'application.</li><li>Copiez le code que Dropbox affiche.</li><li>Collez-le ici :<div class="f" style="margin-top:6px"><input id="dc" autocomplete="off" placeholder="Code d'autorisation"></div></li></ol><div class="btns"><button type="button" id="dx1" class="pri">Connecter</button><button>Fermer</button></div>`);
+  if(!dbx)$('#dx1').onclick=async()=>{const code=$('#dc').value.trim();if(!code)return;
+    try{const j=await tokenReq({code,grant_type:'authorization_code',code_verifier:ver});dbx={rt:j.refresh_token,at:j.access_token,exp:Date.now()+j.expires_in*1000,last:0};await saveDbx();$('#dbxDlg').close();first()}
+    catch(e){toast('Code refusé ou expiré : recommencez.')}};
+  else{$('#dx2').onclick=()=>{sync();toast('Synchronisation lancée')};$('#dx3').onclick=disconnect}
+  if(!$('#dbxDlg').open)$('#dbxDlg').showModal()}
+$('#dbxb').onclick=dbxDlg;
+const wake=()=>{if(dbx&&!document.hidden&&!document.querySelector('dialog[open]'))sync()};
+addEventListener('focus',wake);document.addEventListener('visibilitychange',wake);
+
+/* panneau latéral repliable */
+const setCol=v=>{document.body.classList.toggle('col',v);try{localStorage.setItem('col',v?'1':'')}catch(e){}};
+const mob=()=>matchMedia('(max-width:760px)').matches;
+$('#cl').onclick=()=>{if(!mob())setCol(true)};$('#open').onclick=()=>setCol(false);
+$('#mnav').onclick=()=>document.body.classList.add('nav');
+$('#scrim').onclick=()=>document.body.classList.remove('nav');
+$('aside').addEventListener('click',e=>{if(mob()&&e.target.closest('button'))document.body.classList.remove('nav')});
+try{if(localStorage.getItem('col'))document.body.classList.add('col')}catch(e){}
+
+/* mobile : toucher une ligne affiche ses images (liens @@ / @@@ et fichiers joints) */
+function rowRes(o,r){const imgs=[],links=[],seen=new Set();
+  const addI=(src,name)=>{if(src&&!seen.has('i'+src)){seen.add('i'+src);imgs.push({src,name})}};
+  const addL=(kind,href,label,col,dl)=>{if(href&&!seen.has('l'+href)){seen.add('l'+href);links.push({kind,href,label,col,dl})}};
+  const gd=id=>{const x=id.replace(/^(https?:\/\/)?(www\.)?is\.gd\//i,'');return /^https?:\/\//i.test(x)?x:'https://is.gd/'+encodeURIComponent(x)};
+  const lab=u=>u.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,'');
+  o.cols.forEach(c=>{const v=String(r.v[c.id]??'');
+    for(const m of v.matchAll(/(@@@|!!!|\*\*\*|@@|!!|\*\*)(\S+)/g)){const k=m[1],u=k.length===3?webUrl(m[2]):gd(m[2]);if(!u)continue;
+      if(k[0]==='@')addI(u,c.name);else addL(k[0]==='!'?'page':'dl',u,lab(u),c.name)}
+    for(const m of v.matchAll(/§(\w+)/g)){const F=files[m[1]];if(!F)continue;
+      if(F.type.startsWith('image/'))addI(F.data,F.name);else addL('file',F.data,F.name,c.name,F.name)}});
+  return {imgs,links}}
+function imgView(o,r){const {imgs,links}=rowRes(o,r);if(!imgs.length&&!links.length)return toast('Aucune ressource sur cette ligne.');
+  const box=$('#imgBox');box.replaceChildren();
+  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+  box.append(el('h3',0,String(r.v[o.cols[0]?.id]??'').replace(/(@@@|!!!|\*\*\*|@@|!!|\*\*)\S+|§\w+/g,'').trim()||'Ressources'));
+  if(links.length){box.append(el('p','sec','Ressources'));const ul=el('div','rl');
+    links.forEach(l=>{const a=el('a');a.href=l.href;if(l.dl)a.download=l.dl;else{a.target='_blank';a.rel='noopener'}
+      const tx=el('span','t');tx.append(el('span',0,l.label),el('small',0,(l.kind==='page'?'Page web':l.kind==='dl'?'Téléchargement':'Fichier joint')+' · '+l.col));
+      a.append(el('span','ico',l.kind==='page'?'📄':l.kind==='dl'?'⬇️':'📎'),tx);ul.append(a)});box.append(ul)}
+  if(imgs.length){if(links.length)box.append(el('p','sec','Images'));
+    imgs.forEach(({src,name})=>{const fig=el('figure','fig'),im=el('img');im.alt=name||'';im.loading='lazy';
+      im.onerror=()=>im.replaceWith(el('p',0,'Image introuvable ou inaccessible.'));
+      im.src=src;fig.append(im,el('figcaption',0,name||''));box.append(fig)})}
+  $('#imgEdit').onclick=()=>{$('#imgDlg').close();rowDlg(r)};
+  $('#imgDlg').showModal()}
+
+/* mobile : la zone se replie toute seule quand on défile vers le bas, et se rouvre en haut de page */
+addEventListener('scroll',()=>{const y=scrollY;if(!mob()){lastY=y;return}
+  const tp=document.querySelector('.top'),st=document.getElementById('stog');if(!tp||!st){lastY=y;return}
+  const folded=tp.classList.contains('sfold');
+  if(Date.now()<holdUntil){if(!folded)openY=y;lastY=y;return}
+  if(y<=5)openY=-1e9;
+  if(!folded&&y>lastY&&y>120&&y>openY+80&&document.documentElement.scrollHeight-innerHeight>tp.offsetHeight+300){tp.classList.add('sfold');st.setAttribute('aria-expanded','false');autoFold=true}
+  else if(folded&&autoFold&&y<=5){tp.classList.remove('sfold');st.setAttribute('aria-expanded','true');autoFold=false}
+  lastY=y},{passive:true});
+
+/* mobile : bouton « retour en haut » */
+addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>300),{passive:true});
+$('#totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+
+/* application plein écran (mobile) : icône et manifeste générés, installation, plein écran */
+function mkIcon(sz){const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d');
+  g.fillStyle='#16212b';g.fillRect(0,0,sz,sz);g.fillStyle='#5fd0c8';
+  g.font='bold '+Math.round(sz*.56)+'px system-ui,"Segoe UI",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('K',sz/2,sz*.54);
+  return c.toDataURL('image/png')}
+(()=>{try{const i192=mkIcon(192),i512=mkIcon(512),i180=mkIcon(180);
+  const add=(rel,href,type)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(type)l.type=type;document.head.append(l)};
+  add('apple-touch-icon',i180);add('icon',i192,'image/png');
+  const man={name:'Katalog',short_name:'Katalog',start_url:location.href.split('#')[0],scope:location.href.replace(/[^/]*$/,''),display:'standalone',display_override:/android|iphone|ipad|ipod/i.test(navigator.userAgent)?['fullscreen','standalone']:['standalone'],background_color:'#16212b',theme_color:'#16212b',
+    icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  add('manifest',URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'})))}catch(e){}})();
+let deferredInstall=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+addEventListener('appinstalled',()=>{deferredInstall=null;$('#inst').hidden=true});
+$('#inst').hidden=standalone();
+function instDlg(){const f=$('#instForm'),ua=navigator.userAgent,
+  iOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+  android=/android/i.test(ua),fx=/firefox\//i.test(ua),edge=/edg(e|a|ios)?\//i.test(ua),
+  chromium=/chrome\/|crios\//i.test(ua)&&!edge,safari=/safari\//i.test(ua)&&!chromium&&!edge&&!fx,
+  fs=!!document.documentElement.requestFullscreen,isFs=!!document.fullscreenElement,
+  how=iOS?'<p>Sur iPhone ou iPad (Safari) : touchez <strong>Partager</strong> (le carré avec une flèche), puis <strong>Sur l’écran d’accueil</strong>.</p>'
+   :android?(fx?'<p>Sur Android (Firefox) : touchez le menu <strong>⋮</strong>, puis <strong>Installer</strong>.</p>':'<p>Sur Android (Chrome) : touchez le menu <strong>⋮</strong>, puis <strong>Installer l’application</strong> (ou <strong>Ajouter à l’écran d’accueil</strong>).</p>')
+   :fx?'<p><strong>Firefox</strong> sait épingler un site à la barre des tâches comme une application, mais seulement sous Windows, et en option expérimentale. Activez d’abord <strong>Ajouter des sites à votre barre des tâches</strong> dans la page <code>about:preferences#experimental</code> <button type="button" id="inst3">Copier l’adresse</button> puis cliquez sur l’icône <strong>Ajouter à la barre des tâches</strong> à droite de la barre d’adresse. Sur les autres systèmes, Firefox ne peut pas installer de site : utilisez le plein écran (F11).</p>'
+   :edge?'<p>Dans Edge : cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur <strong>⋯</strong> puis <strong>Applications</strong> puis <strong>Installer ce site en tant qu’application</strong>.</p>'
+   :chromium?'<p>Dans Chrome : cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur <strong>⋮</strong> puis <strong>Installer Katalog</strong> (ou <strong>Enregistrer et partager</strong> puis <strong>Installer la page en tant qu’application</strong>).</p>'
+   :safari?'<p>Dans Safari (macOS Sonoma ou plus récent) : menu <strong>Fichier</strong> puis <strong>Ajouter au Dock</strong>.</p>'
+   :'<p>Cherchez « Installer » ou « Ajouter à l’écran d’accueil » dans le menu de votre navigateur.</p>';
+  f.innerHTML=`<h3>Application plein écran</h3>
+  <p><strong>Installer comme application</strong> : Katalog s’ouvre alors sans la barre du navigateur, depuis une icône.</p>
+  ${location.protocol==='file:'?'<p style="color:var(--danger)">Cette page est ouverte depuis un fichier local : l’installation exige qu’elle soit hébergée à une adresse https://.</p>':''}
+  ${deferredInstall?'<button type="button" class="pri" id="inst1" style="width:100%">Installer maintenant</button>':how}
+  <p style="margin-top:16px"><strong>Plein écran sans installer</strong></p>
+  ${fs?`<button type="button" id="inst2" style="width:100%">${isFs?'Quitter le plein écran':'Passer en plein écran'}</button>`:'<p>Non disponible sur ce navigateur (iPhone) : utilisez l’installation ci-dessus.</p>'}
+  <div class="btns"><button class="pri">Fermer</button></div>`;
+  if($('#inst1'))$('#inst1').onclick=async()=>{deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('#instDlg').close()};
+  if($('#inst2'))$('#inst2').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Plein écran refusé par le navigateur.'));$('#instDlg').close()};
+  if($('#inst3'))$('#inst3').onclick=()=>{navigator.clipboard?.writeText('about:preferences#experimental').then(()=>toast('Adresse copiée : collez-la dans la barre d’adresse.'),()=>toast('Copie impossible.'))};
+  $('#instDlg').showModal()}
+$('#inst').onclick=instDlg;
+
+/* numéro de version MAJEUR.MINEUR.CORRECTIF : nouvelle fonction = MINEUR+1 ; correction ou ajustement visuel = CORRECTIF+1 ; refonte = MAJEUR+1 */
+const VERSION='1.8.0';
+document.querySelectorAll('.ver').forEach(e=>e.textContent='v'+VERSION);
+
+/* ---------- démarrage ---------- */
+(async()=>{
+  try{const en=await tx('readonly',s=>s.get('enc'));
+    if(en){const d=await unlock(en);db=d.db;files=d.files||{}}
+    else{db=await tx('readonly',s=>s.get('db'));files=(await tx('readonly',s=>s.get('files')))||{}}}
+  catch(e){persist=false;toast("Stockage du navigateur indisponible : utilisez « Sauvegarder ».")}
+  if(!db){db={objects:[]};save()}
+  cur=db.objects[0]?.id;render();
+  try{dbx=(await tx('readonly',s=>s.get('dbx')))||null;setSt();if(dbx)sync()}catch(e){}
+})();
+</script>
+</body>
+</html>
